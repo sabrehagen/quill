@@ -1,0 +1,78 @@
+name: release-linux
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - docs/**
+      - release-notes/**
+      - site/**
+  workflow_dispatch:
+
+concurrency:
+  group: release-linux-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: version
+        run: |
+          day=$(TZ=UTC git log --max-count 1 --format=%cd --date=format-local:'%Y.%-m%d' HEAD)
+          version=$day.$(git rev-list --count HEAD)
+          echo version=$version >> $GITHUB_OUTPUT
+          echo tag=v$version >> $GITHUB_OUTPUT
+
+  linux:
+    needs: prepare
+    uses: ./.github/workflows/package-linux.yml
+    with:
+      embed_credentials: true
+      version: ${{ needs.prepare.outputs.version }}
+    secrets: inherit
+
+  publish:
+    needs: [prepare, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: quill-linux-x86_64-bundle
+          path: bundle
+      - run: |
+          cd bundle/linux
+          sha256sum --check quill-linux-x86_64-bundle.tar.gz.sha256
+          if gh release view $TAG --repo $GITHUB_REPOSITORY >/dev/null 2>&1; then
+            gh release upload $TAG \
+              quill-linux-x86_64-bundle.tar.gz \
+              quill-linux-x86_64-bundle.tar.gz.sha256 \
+              --clobber \
+              --repo $GITHUB_REPOSITORY
+            gh release edit $TAG --latest --repo $GITHUB_REPOSITORY
+          else
+            gh release create $TAG \
+              quill-linux-x86_64-bundle.tar.gz \
+              quill-linux-x86_64-bundle.tar.gz.sha256 \
+              --latest \
+              --notes "Linux x86_64 release build from $GITHUB_SHA" \
+              --repo $GITHUB_REPOSITORY \
+              --target $GITHUB_SHA \
+              --title "Quill $VERSION"
+          fi
