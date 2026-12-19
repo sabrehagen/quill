@@ -2096,12 +2096,12 @@ fn quill_hidden_menu_bar_ignores_alt_f10_and_closes_an_open_menu(cx: &mut TestAp
     assert!(vcx.update(|window, _| composer_focus.is_focused(window)));
 }
 
-/// Settings > System "Show title bar" off: the entire top bar (title, menu
-/// bar, search button) leaves the window, `Alt`/`F10` are ignored, hiding it
-/// with a menu open dismisses the menu and restores focus, and turning it
-/// back on restores the menu bar when "Show menu bar" was still on.
+/// Settings > System "Show title bar" off: the top bar leaves the window,
+/// hiding it with a menu open closes the menu and restores focus, and
+/// tapping `Alt` or `F10` temporarily reveals the menu bar strip until
+/// dismissed (as long as "Show menu bar" is still on).
 #[gpui_kit::test]
-fn quill_hidden_title_bar_hides_chrome_ignores_alt_f10_and_closes_an_open_menu(
+fn quill_hidden_title_bar_reveals_menu_bar_on_alt_f10_and_hides_on_dismiss(
     cx: &mut TestAppContext,
 ) {
     let _prefs = crate::ui::appearance::own_appearance_prefs("quill-hidden-title-bar");
@@ -2115,6 +2115,7 @@ fn quill_hidden_title_bar_hides_chrome_ignores_alt_f10_and_closes_an_open_menu(
     assert!(menu_bar_active(&app, &mut vcx));
     assert!(find_a11y_node(&mut vcx, Role::Menu, Some("File")).is_some());
 
+    // Turning off "Show title bar" closes the open menu and hides the top bar.
     app.update(&mut vcx, |app, cx| {
         app.set_appearance(cx, |a| a.show_title_bar = false)
     });
@@ -2124,14 +2125,63 @@ fn quill_hidden_title_bar_hides_chrome_ignores_alt_f10_and_closes_an_open_menu(
     assert!(find_a11y_node(&mut vcx, Role::MenuBar, None).is_none());
     assert!(vcx.debug_bounds("title-strip-buttons").is_none());
     assert!(vcx.update(|window, _| composer_focus.is_focused(window)));
+
+    // Clean Alt tap temporarily reveals the menu bar strip without the title
+    // bar's search/caption controls; Down expands File, Escape collapses and
+    // hides the strip again, restoring composer focus.
+    send_alt_tap(&mut vcx);
+    assert!(menu_bar_active(&app, &mut vcx));
+    assert!(find_a11y_node(&mut vcx, Role::MenuBar, None).is_some());
+    assert!(vcx.debug_bounds("title-strip-buttons").is_none());
+    let file_node = find_a11y_node(&mut vcx, Role::MenuItem, Some("File"))
+        .expect("File item revealed in peek strip");
+    assert_eq!(a11y_focus(&mut vcx), Some(file_node.id));
+
+    vcx.simulate_keystrokes("down");
+    draw_frames(&mut vcx);
+    assert!(find_a11y_node(&mut vcx, Role::Menu, Some("File")).is_some());
+
+    vcx.simulate_keystrokes("escape");
+    draw_frames(&mut vcx);
+    assert!(find_a11y_node(&mut vcx, Role::Menu, None).is_none());
+    assert!(menu_bar_active(&app, &mut vcx));
+    assert!(find_a11y_node(&mut vcx, Role::MenuBar, None).is_some());
+
+    vcx.simulate_keystrokes("escape");
+    draw_frames(&mut vcx);
+    assert!(!menu_bar_active(&app, &mut vcx));
+    assert!(find_a11y_node(&mut vcx, Role::MenuBar, None).is_none());
+    assert!(vcx.update(|window, _| composer_focus.is_focused(window)));
+
+    // F10 toggles the temporary strip open and closed as well.
+    vcx.simulate_keystrokes("f10");
+    draw_frames(&mut vcx);
+    assert!(menu_bar_active(&app, &mut vcx));
+    assert!(find_a11y_node(&mut vcx, Role::MenuBar, None).is_some());
+
+    vcx.simulate_keystrokes("f10");
+    draw_frames(&mut vcx);
+    assert!(!menu_bar_active(&app, &mut vcx));
+    assert!(find_a11y_node(&mut vcx, Role::MenuBar, None).is_none());
+    assert!(vcx.update(|window, _| composer_focus.is_focused(window)));
+
+    // Turning "Show menu bar" off too keeps Alt/F10 ignored.
+    app.update(&mut vcx, |app, cx| {
+        app.set_appearance(cx, |a| a.show_menu_bar = false)
+    });
+    draw_frames(&mut vcx);
     send_alt_tap(&mut vcx);
     vcx.simulate_keystrokes("f10");
     draw_frames(&mut vcx);
     assert!(!menu_bar_active(&app, &mut vcx));
+    assert!(find_a11y_node(&mut vcx, Role::MenuBar, None).is_none());
     assert!(vcx.update(|window, _| composer_focus.is_focused(window)));
 
     app.update(&mut vcx, |app, cx| {
-        app.set_appearance(cx, |a| a.show_title_bar = true)
+        app.set_appearance(cx, |a| {
+            a.show_menu_bar = true;
+            a.show_title_bar = true;
+        })
     });
     draw_frames(&mut vcx);
     assert!(find_a11y_node(&mut vcx, Role::MenuBar, None).is_some());

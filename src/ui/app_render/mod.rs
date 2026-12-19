@@ -10,7 +10,7 @@ use super::actions::{
 };
 use super::app::QuillApp;
 use super::command_shortcuts::CommandActions;
-use super::main_title_bar::main_title_bar;
+use super::main_title_bar::{main_title_bar, menu_bar_peek_strip};
 use super::window_actions::WindowActions;
 use crate::ui::dismiss_layer::DismissLayer;
 use gpui_kit::component::alert::Alert;
@@ -488,6 +488,13 @@ impl Render for QuillApp {
                     cx,
                 ))
             })
+            .when(
+                !self.shows_title_bar()
+                    && cfg!(not(target_os = "macos"))
+                    && self.appearance.show_menu_bar
+                    && self.menu_bar.read(cx).is_active(),
+                |this| this.child(menu_bar_peek_strip(self.menu_bar.clone(), self.look(), cx)),
+            )
             .children(self.frozen_banner(cx))
             .children(self.disk_low_banner(cx))
             .children(self.live_share_strip(cx))
