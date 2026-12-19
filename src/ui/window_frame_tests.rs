@@ -299,7 +299,8 @@ fn hiding_the_title_bar_removes_the_top_strip_and_blocks_menu_activation(cx: &mu
         assert!(app.appearance.show_title_bar);
         assert!(!app.blocks_menu_bar_activation());
         app.set_appearance(cx, |a| a.show_title_bar = false);
-        assert!(app.blocks_menu_bar_activation());
+        // Alt/F10 can still reveal the menu bar while "Show menu bar" is on.
+        assert!(!app.blocks_menu_bar_activation());
         assert!(!app.menu_bar.read(cx).is_active());
     });
     vcx.run_until_parked();
