@@ -66,9 +66,15 @@ impl QuillApp {
     /// Installs the menu-bar activation guard outside `render()`.
     pub(in crate::ui) fn install_menu_bar_guard(&mut self, cx: &mut Context<Self>) {
         let weak_app = cx.weak_entity();
-        // Re-render QuillApp whenever the menu bar activates or dismisses so a
-        // hidden title bar can reveal and hide its temporary menu strip.
-        cx.observe(&self.menu_bar, |_, _, cx| cx.notify()).detach();
+        // Re-render QuillApp when a hidden title bar's temporary menu strip
+        // activates or dismisses. While the title bar is shown the menu bar
+        // repaints itself, so observing it must not redraw the whole app.
+        cx.observe(&self.menu_bar, |app, _, cx| {
+            if !app.shows_title_bar() {
+                cx.notify();
+            }
+        })
+        .detach();
         self.menu_bar.update(cx, |bar, _| {
             bar.set_allow_hidden_activation(true);
             bar.set_activation_guard(move |window, cx| {

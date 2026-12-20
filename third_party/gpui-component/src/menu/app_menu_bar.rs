@@ -270,6 +270,7 @@ impl AppMenuBar {
     }
 
     fn focus_bar(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.ensure_window_activation_sub(window, cx);
         let Some(menu) = self.menus.get(index) else {
             return;
         };
@@ -563,8 +564,12 @@ fn has_active_dialog_or_sheet(window: &Window, cx: &App) -> bool {
     })
 }
 
-impl Render for AppMenuBar {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+impl AppMenuBar {
+    /// Keep the window-deactivation subscription attached for the window this
+    /// bar is active or rendered in. Installed on first activation as well as
+    /// on render, so a hidden bar shown by `Alt`/`F10` dismisses on window
+    /// deactivation before its first frame draws.
+    fn ensure_window_activation_sub(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let window_id = window.window_handle().window_id();
         if self
             .window_activation_sub
@@ -578,6 +583,12 @@ impl Render for AppMenuBar {
             });
             self.window_activation_sub = Some((window_id, sub));
         }
+    }
+}
+
+impl Render for AppMenuBar {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.ensure_window_activation_sub(window, cx);
 
         let bar_focused = matches!(self.stage, MenuBarStage::Focused { .. });
         let bar_active = self.is_active();
