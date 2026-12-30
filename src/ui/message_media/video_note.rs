@@ -63,23 +63,28 @@ pub(in crate::ui) fn video_note_attachment(
     // and the time ride with the video.
     let layered = inline.as_ref().is_some_and(|inline| inline.live.is_some());
     let ring_color = cx.theme().primary;
-    // The thumbnail, a circle of its own.
-    let still = move |path: PathBuf| {
-        img(path)
-            .id(("video-note-img", row_id))
-            .size_full()
-            .rounded_full()
-            .object_fit(ObjectFit::Cover)
-            .with_fallback(|| {
-                div()
-                    .size_full()
-                    .rounded_full()
-                    .bg(fill_muted())
-                    .into_any_element()
-            })
-            .into_any_element()
-    };
     let diameter = px(VIDEO_NOTE_DIAMETER);
+    // The thumbnail, a circle of its own, decoded to the circle's diameter.
+    let still = move |path: PathBuf| {
+        img(crate::ui::image_budget::sized_media(
+            &path,
+            (diameter, diameter),
+            None,
+            crate::ui::image_budget::Fit::Cover,
+        ))
+        .id(("video-note-img", row_id))
+        .size_full()
+        .rounded_full()
+        .object_fit(ObjectFit::Cover)
+        .with_fallback(|| {
+            div()
+                .size_full()
+                .rounded_full()
+                .bg(fill_muted())
+                .into_any_element()
+        })
+        .into_any_element()
+    };
     let picture = if let Some(inline) = inline {
         let duration = duration.clone();
         // The thumbnail shows under the video until its first picture.
@@ -168,7 +173,7 @@ pub(in crate::ui) fn video_note_attachment(
                 .on_click(cx.listener(move |this, _, _, cx| toggle(this, cx)))
                 .child(picture)
                 .children(seek_ring)
-                // Over the video's mask, so the ring stays visible.
+                // Over the video, so the ring stays visible.
                 .when(unseen && live && !layered, |this| {
                     this.child(unseen_ring(ring_color))
                 })
