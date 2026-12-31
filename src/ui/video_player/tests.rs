@@ -656,6 +656,12 @@ mod viewer_autoplay;
 #[cfg(feature = "demo-capture")]
 mod on_demand;
 
+#[cfg(feature = "demo-capture")]
+mod press_to_play;
+
+#[cfg(feature = "demo-capture")]
+mod viewer_repeat;
+
 /// Picture-in-Picture: handed over, paused, snapped, closed, handed back.
 #[cfg(feature = "demo-capture")]
 mod pip;
@@ -747,7 +753,8 @@ mod viewer {
     /// The controls as just after a pointer move. The idle timer runs on
     /// the executor's clock, which only moves when a test advances it.
     pub(super) fn wake_controls(app: &mut QuillApp) {
-        app.viewer.visibility.show();
+        let at = app.viewer.last_activity;
+        app.viewer.visibility.show(at);
     }
 
     pub(super) fn settle(vcx: &mut VisualTestContext) {

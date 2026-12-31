@@ -847,7 +847,7 @@ impl QuillApp {
     // ------------------------------------------------------------------
 }
 
-mod drop_on_row;
+pub(in crate::ui) mod drop_on_row;
 mod drop_on_row_tests;
 pub(in crate::ui) mod drop_topic;
 mod folder_pin_tests;
@@ -857,7 +857,7 @@ mod media_drag_tests;
 pub(in crate::ui) mod pictures;
 mod pin_drag_tests;
 pub(in crate::ui) use drop_on_row::DropOnRow;
-pub(in crate::ui) use drop_topic::DropTopic;
+pub(in crate::ui) use drop_topic::{DropTopic, ListedTopics, TopicChoice};
 mod header_fit;
 mod header_glass;
 mod keep_top;
@@ -868,5 +868,8 @@ mod view;
 pub(in crate::ui) use view::ChatListView;
 mod select_bar;
 mod sidebar;
+#[cfg(test)]
+#[cfg(feature = "demo-capture")]
+mod sidebar_tabs_tests;
 mod step_open;
 mod toggle_chat_pin;
