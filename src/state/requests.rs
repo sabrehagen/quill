@@ -128,6 +128,7 @@ impl RequestPurpose {
                 | RequestPurpose::GetSavedMessagesTopicHistory { .. }
                 | RequestPurpose::GetTopicHistory
                 | RequestPurpose::GetTopicHistoryNewer
+                | RequestPurpose::GetForumTopics
                 | RequestPurpose::GetMessageThreadHistory { .. }
                 | RequestPurpose::SearchMessages
                 | RequestPurpose::SearchChatMessages
@@ -180,6 +181,7 @@ impl RequestPurpose {
                     BotsPurpose::GetWidgetPublicData | BotsPurpose::GetBotProfileWidgetPublicData,
                 )
         ) || self.is_style_preview_lookup()
+            || self.is_member_lookup()
     }
 }
 
