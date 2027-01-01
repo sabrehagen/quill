@@ -39,6 +39,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 mod account_row;
+pub(in crate::ui) use account_row::RowBadge;
 mod calls;
 pub(super) mod chrome;
 mod clicks;
@@ -715,7 +716,7 @@ impl QuillApp {
 
     /// Apply what every background client received, then show its
     /// notifications. Returns whether a budget left updates queued.
-    fn poll_background(&mut self, cx: &mut Context<Self>) -> bool {
+    pub(in crate::ui) fn poll_background(&mut self, cx: &mut Context<Self>) -> bool {
         let notify_from_all = self.background.notify_from_all;
         // A background account's chats are never the open one, so Quill is
         // never looking at them, focused or not. tdesktop's
@@ -728,6 +729,7 @@ impl QuillApp {
         let total_before = self.background.total_unread();
         let dot_before = poll::unread_dot(total_before);
         let accounts_ui_open = self.account.accounts.dialog.is_open() || self.main_menu_grid_open();
+        let menu_open = self.main_menu_grid_open();
         let mut backlog = false;
         let mut ui_changed = false;
         let mut unread_changed = false;
@@ -808,6 +810,8 @@ impl QuillApp {
                     tr(keys::Q_REST_CONNECTION_TO_TELEGRAM_WAS_CLOSED).into(),
                 );
             }
+            // The menu's account rows show names and pictures as well.
+            ui_changed |= menu_open && ingested;
             if ingested {
                 let unread = clients
                     .0
